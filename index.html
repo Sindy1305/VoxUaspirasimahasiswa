@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Aspirasi Mahasiswa - Demo UKK/PSAJ</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        primary: '#2563eb', // blue-600
+                        secondary: '#475569', // slate-600
+                        success: '#10b981', // emerald-500
+                        warning: '#f59e0b', // amber-500
+                        danger: '#ef4444', // red-500
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body { background-color: #f8fafc; }
+        .fade-in { animation: fadeIn 0.4s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* Toast Styles */
+        #toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999; }
+        .toast { display: flex; align-items: center; background: white; padding: 1rem; border-radius: 0.5rem; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); margin-bottom: 0.5rem; border-left: 4px solid; animation: slideIn 0.3s ease-out; min-width: 300px; }
+        .toast.success { border-color: #10b981; }
+        .toast.error { border-color: #ef4444; }
+        .toast.info { border-color: #3b82f6; }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    </style>
+</head>
+<body class="text-slate-800 antialiased h-screen flex flex-col overflow-hidden">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container"></div>
+
+    <!-- =======================
+         LOGIN VIEW
+         ======================= -->
+    <section id="view-login" class="flex-grow flex items-center justify-center p-4 bg-slate-50">
+        <div class="w-full max-w-6xl bg-white rounded-2xl shadow-xl overflow-hidden flex flex-col md:flex-row min-h-[600px]">
+            
+            <!-- Kiri: Form Login -->
+            <div class="w-full md:w-1/2 p-8 md:p-12 flex flex-col justify-center">
+                <div class="mb-8">
+                    <div class="flex items-center gap-3 text-primary mb-4">
+                        <i class="fa-solid fa-graduation-cap text-3xl"></i>
+                        <h1 class="text-2xl font-bold tracking-tight">VoxU</h1>
+                    </div>
+                    <h2 class="text-2xl font-bold text-slate-800 mb-2">Selamat Datang</h2>
+                    <p class="text-slate-500 text-sm">Silakan login untuk mengakses sistem aspirasi kampus.</p>
+                </div>
+
+                <!-- Toggle Role -->
+                <div class="flex bg-slate-100 p-1 rounded-lg mb-6">
+                    <button id="tab-mhs" onclick="switchLoginTab('mhs')" class="flex-1 py-2 text-sm font-semibold rounded-md shadow-sm bg-white text-primary transition-all">Mahasiswa</button>
+                    <button id="tab-admin" onclick="switchLoginTab('admin')" class="flex-1 py-2 text-sm font-semibold rounded-md text-slate-500 hover:text-slate-700 transition-all">Admin/Dosen</button>
+                </div>
+
+                <form id="login-form" onsubmit="handleLogin(event)" class="space-y-5">
+                    <div>
+                        <label id="label-id" class="block text-sm font-medium text-slate-700 mb-1">NIM</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+                                <i id="icon-id" class="fa-solid fa-id-card"></i>
+                            </span>
+                            <input type="text" id="login-id" required class="pl-10 block w-full rounded-lg border-slate-300 border focus:border-primary focus:ring-primary outline-none py-2.5 text-sm shadow-sm transition-colors" placeholder="Contoh: 202312345">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Email Aktif</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+                                <i class="fa-solid fa-envelope"></i>
+                            </span>
+                            <input type="email" id="login-email" required class="pl-10 block w-full rounded-lg border-slate-300 border focus:border-primary focus:ring-primary outline-none py-2.5 text-sm shadow-sm transition-colors" placeholder="email@kampus.ac.id">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Password</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+                                <i class="fa-solid fa-lock"></i>
+                            </span>
+                            <input type="password" id="login-password" required class="pl-10 block w-full rounded-lg border-slate-300 border focus:border-primary focus:ring-primary outline-none py-2.5 text-sm shadow-sm transition-colors" placeholder="123456">
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full bg-primary hover:bg-blue-700 text-white font-bold py-3 rounded-lg transition-transform transform active:scale-95 shadow-lg mt-4">
+                        Masuk Sekarang
+                    </button>
+                </form>
+                
+                <div class="mt-6 p-4 bg-blue-50 rounded-lg border border-blue-100">
+                
+                    <div class="flex gap-2">
+                        <button onclick="autofill('mhs')" class="text-xs bg-white border border-blue-200 px-2 py-1 rounded hover:bg-blue-100">Mhs Demo</button>
+                        <button onclick="autofill('admin')" class="text-xs bg-white border border-blue-200 px-2 py-1 rounded hover:bg-blue-100">Admin Demo</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kanan: Tujuan Website (Info Panel) -->
+            <div class="w-full md:w-1/2 bg-gradient-to-br from-slate-900 to-slate-800 text-white p-8 md:p-12 flex flex-col justify-center relative overflow-hidden">
+                <!-- Background Decor -->
+                <div class="absolute top-0 right-0 -mr-16 -mt-16 w-64 h-64 bg-blue-500 rounded-full opacity-20 blur-3xl"></div>
+                <div class="absolute bottom-0 left-0 -ml-16 -mb-16 w-64 h-64 bg-purple-500 rounded-full opacity-20 blur-3xl"></div>
+
+                <div class="relative z-10">
+                    <div class="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-medium text-blue-200 mb-6 border border-white/10">
+                        <i class="fa-solid fa-star"></i> Sistem Resmi Kampus
+                    </div>
+                    <h2 class="text-3xl md:text-4xl font-bold mb-6 leading-tight">Tujuan Website</h2>
+                    <div class="bg-white/5 backdrop-blur-md border border-white/10 p-6 rounded-xl shadow-lg mb-6">
+                        <p class="text-gray-300 leading-relaxed text-sm md:text-base font-light">
+                            "Website ini dibuat untuk mempermudah mahasiswa dalam menyampaikan aspirasi secara resmi, aman, dan terdata, serta membantu pihak kampus merespons aspirasi dengan cepat, transparan, dan profesional demi peningkatan kualitas lingkungan akademik."
+                        </p>
+                    </div>
+                    
+                    <div class="space-y-4">
+                        <div class="flex items-start gap-3">
+                            <div class="mt-1 bg-green-500/20 p-2 rounded-lg text-green-400"><i class="fa-solid fa-check"></i></div>
+                            <div>
+                                <h4 class="font-semibold text-sm">Transparansi Penuh</h4>
+                                <p class="text-xs text-gray-400">Status tiket dapat dipantau secara realtime.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start gap-3">
+                            <div class="mt-1 bg-blue-500/20 p-2 rounded-lg text-blue-400"><i class="fa-solid fa-shield-halved"></i></div>
+                            <div>
+                                <h4 class="font-semibold text-sm">Privasi Terjaga</h4>
+                                <p class="text-xs text-gray-400">Opsi anonim untuk melindungi identitas pelapor.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start gap-3">
+                            <div class="mt-1 bg-purple-500/20 p-2 rounded-lg text-purple-400"><i class="fa-solid fa-paper-plane"></i></div>
+                            <div>
+                                <h4 class="font-semibold text-sm">Respon Cepat</h4>
+                                <p class="text-xs text-gray-400">Notifikasi feedback langsung ke email mahasiswa.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- =======================
+         MAIN APP LAYOUT (DASHBOARD)
+         ======================= -->
+    <div id="view-app" class="hidden h-screen flex bg-slate-50">
+        
+        <!-- Sidebar -->
+        <aside class="w-64 bg-white border-r border-slate-200 flex-col hidden md:flex z-20">
+            <div class="h-16 flex items-center px-6 border-b border-slate-100">
+                <i class="fa-solid fa-graduation-cap text-primary text-xl mr-3"></i>
+                <span class="font-bold text-lg text-slate-800">VoxU</span>
+            </div>
+
+            <nav class="flex-1 overflow-y-auto py-4 px-3 space-y-1" id="sidebar-nav">
+                <!-- Nav items injected by JS -->
+            </nav>
+
+            <div class="p-4 border-t border-slate-100">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-600 font-bold">
+                        <span id="user-avatar">U</span>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p id="user-name" class="text-sm font-medium text-slate-900 truncate">User</p>
+                        <p id="user-role" class="text-xs text-slate-500 truncate">Role</p>
+                    </div>
+                    <button onclick="logout()" class="text-slate-400 hover:text-red-500 transition-colors" title="Logout">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Mobile Header -->
+        <div class="md:hidden fixed top-0 w-full h-16 bg-white border-b border-slate-200 flex items-center justify-between px-4 z-30">
+            <div class="flex items-center gap-2 font-bold text-slate-800">
+                <i class="fa-solid fa-graduation-cap text-primary"></i> VoxU
+            </div>
+            <button onclick="logout()" class="text-slate-500"><i class="fa-solid fa-right-from-bracket"></i></button>
+        </div>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 flex flex-col overflow-hidden pt-16 md:pt-0 relative">
+            <div id="main-content" class="flex-1 overflow-auto p-4 md:p-8 fade-in">
+                <!-- Dynamic Content -->
+            </div>
+        </main>
+    </div>
+
+    <!-- =======================
+         MODAL DETAIL ASPIRASI
+         ======================= -->
+    <div id="modal-detail" class="hidden fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col fade-in">
+            <!-- Modal Header -->
+            <div class="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50 rounded-t-xl">
+                <div>
+                    <h3 id="modal-title" class="text-lg font-bold text-slate-800">Detail Aspirasi</h3>
+                    <p id="modal-ticket" class="text-xs text-slate-500 font-mono mt-1">Tiket #</p>
+                </div>
+                <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 transition-colors">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+            
+            <!-- Modal Body -->
+            <div class="p-6 overflow-y-auto flex-1">
+                <div class="flex flex-col lg:flex-row gap-6">
+                    <!-- Kolom Kiri: Konten Aspirasi -->
+                    <div class="flex-1">
+                        <div class="flex items-center gap-2 mb-4 flex-wrap">
+                            <span id="modal-status" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-700">Baru</span>
+                            <span id="modal-category" class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600">Akademik</span>
+                            <span id="modal-urgency" class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600">Normal</span>
+                        </div>
+
+                        <h2 id="modal-subject" class="text-xl font-bold text-slate-800 mb-2">Judul Aspirasi</h2>
+                        
+                        <div class="flex items-center gap-2 text-sm text-slate-500 mb-6 pb-6 border-b border-slate-100">
+                            <i class="fa-regular fa-user"></i>
+                            <span id="modal-author">Nama Mahasiswa</span>
+                            <span>&bull;</span>
+                            <span id="modal-date">25 Okt 2023</span>
+                            <span id="modal-anon-badge" class="hidden text-amber-600 text-xs border border-amber-200 px-2 rounded bg-amber-50"><i class="fa-solid fa-shield"></i> Anonim</span>
+                        </div>
+
+                        <div class="prose prose-slate max-w-none text-sm text-slate-600 bg-slate-50 p-4 rounded-lg border border-slate-100 mb-6">
+                            <p id="modal-desc">Deskripsi aspirasi...</p>
+                        </div>
+
+                        <!-- Thread Diskusi -->
+                        <h4 class="font-bold text-slate-800 text-sm mb-3">Riwayat Diskusi & Feedback</h4>
+                        <div id="modal-thread" class="space-y-4">
+                            <!-- Comments injected via JS -->
+                        </div>
+                    </div>
+
+                    <!-- Kolom Kanan: Action Panel (Hanya Admin/Owner) -->
+                    <div id="modal-actions" class="w-full lg:w-80 border-t lg:border-t-0 lg:border-l border-slate-100 pt-6 lg:pt-0 lg:pl-6 flex-shrink-0">
+                        <!-- Dynamic Actions injected via JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =======================
+         JAVASCRIPT LOGIC
+         ======================= -->
+    <script>
+        // --- MOCK DATABASE (Simulasi PostgreSQL) ---
+        const DB = {
+            users: [
+                { 
+                    id: 'usr-001', 
+                    name: 'natha sera', 
+                    nim: '202312345', 
+                    email: 'mahasiswa@kampus.ac.id', 
+                    password_hash: 'password123', 
+                    role: 'student' 
+                },
+                { 
+                    id: 'usr-002', 
+                    name: 'Ronald Marcus', 
+                    nidn: '0123456789', 
+                    email: 'admin@kampus.ac.id', 
+                    password_hash: 'admin123', 
+                    role: 'admin' 
+                }
+            ],
+            aspirations: [
+                {
+                    id: 'asp-1',
+                    ticket_number: 'ASP-17156201',
+                    user_id: 'usr-001',
+                    user_name: 'Andi Pratama',
+                    user_email: 'mahasiswa@kampus.ac.id',
+                    title: 'AC di Ruang Kuliah Gedung C Mati',
+                    description: 'Mohon agar AC di Ruang C-201 dan C-202 diperbaiki, kondisinya sudah tidak dingin dan mengganggu konsentrasi belajar mahasiswa.',
+                    category: 'Fasilitas',
+                    urgency: 'Tinggi',
+                    status: 'Baru',
+                    is_anonymous: false,
+                    created_at: '2023-10-25',
+                    updated_at: '2023-10-25',
+                    feedbacks: []
+                },
+                {
+                    id: 'asp-2',
+                    ticket_number: 'ASP-17156202',
+                    user_id: 'usr-001',
+                    user_name: 'Anonim',
+                    user_email: 'mahasiswa@kampus.ac.id',
+                    title: 'Perbaikan Jalur WiFi Parkiran',
+                    description: 'Koneksi WiFi di area parkiran motor sering putus-nyambung.',
+                    category: 'Teknologi',
+                    urgency: 'Sedang',
+                    status: 'Diproses',
+                    is_anonymous: true,
+                    created_at: '2023-10-24',
+                    updated_at: '2023-10-24',
+                    feedbacks: [
+                        { id: 'fb-1', sender: 'Admin', sender_role: 'admin', message: 'Laporan diterima. Tim IT sedang memeriksa.', created_at: '2023-10-24' }
+                    ]
+                }
+            ],
+            currentUser: null
+        };
+
+        // --- STATE MANAGEMENT ---
+        let currentRole = 'mhs'; // 'mhs' or 'admin'
+
+        // --- AUTHENTICATION CONTROLLER ---
+        function switchLoginTab(role) {
+            currentRole = role;
+            const btnMhs = document.getElementById('tab-mhs');
+            const btnAdmin = document.getElementById('tab-admin');
+            const labelId = document.getElementById('label-id');
+            const iconId = document.getElementById('icon-id');
+            const inputId = document.getElementById('login-id');
+
+            if (role === 'mhs') {
+                btnMhs.className = "flex-1 py-2 text-sm font-semibold rounded-md shadow-sm bg-white text-primary transition-all";
+                btnAdmin.className = "flex-1 py-2 text-sm font-semibold rounded-md text-slate-500 hover:text-slate-700 transition-all";
+                labelId.textContent = "NIM";
+                iconId.className = "fa-solid fa-id-card";
+                inputId.placeholder = "Contoh: 202312345";
+            } else {
+                btnAdmin.className = "flex-1 py-2 text-sm font-semibold rounded-md shadow-sm bg-white text-primary transition-all";
+                btnMhs.className = "flex-1 py-2 text-sm font-semibold rounded-md text-slate-500 hover:text-slate-700 transition-all";
+                labelId.textContent = "NIDN";
+                iconId.className = "fa-solid fa-chalkboard-user";
+                inputId.placeholder = "Contoh: 0123456789";
+            }
+        }
+
+        function autofill(role) {
+            const idInput = document.getElementById('login-id');
+            const emailInput = document.getElementById('login-email');
+            const passInput = document.getElementById('login-password');
+            if(role === 'mhs') {
+                switchLoginTab('mhs');
+                idInput.value = '202312345';
+                emailInput.value = 'mahasiswa@kampus.ac.id';
+                passInput.value = 'password123';
+            } else {
+                switchLoginTab('admin');
+                idInput.value = '0123456789';
+                emailInput.value = 'admin@kampus.ac.id';
+                passInput.value = 'admin123';
+            }
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const id = document.getElementById('login-id').value;
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+
+            // Simulasi Query Database + Password Check
+            const user = DB.users.find(u => {
+                const idMatch = currentRole === 'mhs' ? u.nim === id : u.nidn === id;
+                return idMatch && u.email === email && u.password_hash === password;
+            });
+
+            if (user) {
+                DB.currentUser = user;
+                showToast(`Login berhasil! Selamat datang, ${user.name}`, 'success');
+                initApp();
+            } else {
+                showToast('Gagal login. Periksa NIM/NIDN, Email, atau Password.', 'error');
+            }
+        }
+
+        function logout() {
+            DB.currentUser = null;
+            document.getElementById('view-app').classList.add('hidden');
+            document.getElementById('view-login').classList.remove('hidden');
+            document.getElementById('login-form').reset();
+            showToast('Anda telah keluar.', 'info');
+        }
+
+        // --- APP INITIALIZATION ---
+        function initApp() {
+            document.getElementById('view-login').classList.add('hidden');
+            document.getElementById('view-app').classList.remove('hidden');
+            
+            // Setup Sidebar Profile
+            const user = DB.currentUser;
+            document.getElementById('user-name').textContent = user.name;
+            document.getElementById('user-role').textContent = user.role === 'student' ? 'Mahasiswa' : 'Admin / Dosen';
+            document.getElementById('user-avatar').textContent = user.name.charAt(0);
+
+            renderSidebar();
+            
+            // Default Route
+            if (user.role === 'student') navigateTo('dashboard-mhs');
+            else navigateTo('dashboard-admin');
+        }
+
+        // --- ROUTING & NAVIGATION ---
+        function renderSidebar() {
+            const nav = document.getElementById('sidebar-nav');
+            const user = DB.currentUser;
+            let html = '';
+
+            if (user.role === 'student') {
+                html += `
+                    <a href="#" onclick="navigateTo('dashboard-mhs'); return false;" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-700 hover:bg-slate-100 font-medium text-sm transition-colors">
+                        <i class="fa-solid fa-table-columns w-5 text-center"></i> Dashboard Saya
+                    </a>
+                    <a href="#" onclick="navigateTo('create-aspiration'); return false;" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-700 hover:bg-slate-100 font-medium text-sm transition-colors">
+                        <i class="fa-solid fa-plus-circle w-5 text-center text-primary"></i> Buat Aspirasi
+                    </a>
+                `;
+            } else {
+                html += `
+                    <a href="#" onclick="navigateTo('dashboard-admin'); return false;" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-700 hover:bg-slate-100 font-medium text-sm transition-colors">
+                        <i class="fa-solid fa-chart-pie w-5 text-center"></i> Dashboard Admin
+                    </a>
+                    <a href="#" onclick="navigateTo('all-aspirations'); return false;" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-700 hover:bg-slate-100 font-medium text-sm transition-colors">
+                        <i class="fa-solid fa-list w-5 text-center"></i> Semua Data
+                    </a>
+                `;
+            }
+            nav.innerHTML = html;
+        }
+
+        function navigateTo(page) {
+            const content = document.getElementById('main-content');
+            const user = DB.currentUser;
+
+            if (page === 'dashboard-mhs') {
+                const myData = DB.aspirations.filter(a => a.user_id === user.id);
+                content.innerHTML = `
+                    <div class="max-w-6xl mx-auto">
+                        <h2 class="text-2xl font-bold text-slate-800 mb-6">Dashboard Mahasiswa</h2>
+                        
+                        <!-- Stats Cards -->
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                            <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+                                <div class="text-slate-500 text-sm font-medium">Total Aspirasi</div>
+                                <div class="text-3xl font-bold text-slate-800 mt-1">${myData.length}</div>
+                            </div>
+                            <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+                                <div class="text-slate-500 text-sm font-medium">Diproses</div>
+                                <div class="text-3xl font-bold text-warning mt-1">${myData.filter(a => a.status === 'Diproses').length}</div>
+                            </div>
+                            <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+                                <div class="text-slate-500 text-sm font-medium">Selesai</div>
+                                <div class="text-3xl font-bold text-success mt-1">${myData.filter(a => a.status === 'Selesai').length}</div>
+                            </div>
+                        </div>
+
+                        <!-- Table -->
+                        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                            <div class="px-6 py-4 border-b border-slate-100 flex justify-between items-center">
+                                <h3 class="font-bold text-slate-700">Riwayat Aspirasi</h3>
+                                <button onclick="navigateTo('create-aspiration')" class="bg-primary text-white px-4 py-2 rounded-lg text-sm hover:bg-blue-700 transition-colors">
+                                    <i class="fa-solid fa-plus mr-1"></i> Buat Baru
+                                </button>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left text-sm text-slate-600">
+                                    <thead class="bg-slate-50 text-slate-700 font-semibold uppercase text-xs">
+                                        <tr>
+                                            <th class="px-6 py-3">Tiket</th>
+                                            <th class="px-6 py-3">Judul</th>
+                                            <th class="px-6 py-3">Kategori</th>
+                                            <th class="px-6 py-3">Status</th>
+                                            <th class="px-6 py-3">Tanggal</th>
+                                            <th class="px-6 py-3 text-right">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-100">
+                                        ${myData.length === 0 ? '<tr><td colspan="6" class="px-6 py-8 text-center text-slate-400">Belum ada data aspirasi.</td></tr>' : ''}
+                                        ${myData.map(a => `
+                                            <tr class="hover:bg-slate-50 transition-colors">
+                                                <td class="px-6 py-4 font-mono text-xs font-bold text-slate-500">${a.ticket_number}</td>
+                                                <td class="px-6 py-4 font-medium text-slate-800">${a.title}</td>
+                                                <td class="px-6 py-4"><span class="bg-slate-100 px-2 py-1 rounded text-xs">${a.category}</span></td>
+                                                <td class="px-6 py-4">${getStatusBadge(a.status)}</td>
+                                                <td class="px-6 py-4 text-xs">${a.created_at}</td>
+                                                <td class="px-6 py-4 text-right">
+                                                    <button onclick="openModal('${a.id}')" class="text-primary hover:underline text-xs font-medium">Lihat Detail</button>
+                                                </td>
+                                            </tr>
+                                        `).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else if (page === 'create-aspiration') {
+                content.innerHTML = `
+                    <div class="max-w-2xl mx-auto bg-white rounded-xl shadow-sm border border-slate-200 p-8">
+                        <h2 class="text-2xl font-bold text-slate-800 mb-2">Buat Aspirasi Baru</h2>
+                        <p class="text-slate-500 text-sm mb-6">Suara Anda berarti bagi kemajuan kampus.</p>
+                        
+                        <form onsubmit="handleSubmitAspiration(event)" class="space-y-5">
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">Judul Aspirasi</label>
+                                <input type="text" name="title" required class="w-full rounded-lg border-slate-300 border p-2.5 focus:border-primary focus:ring-primary outline-none text-sm" placeholder="Contoh: Usulan Penambahan Jadwal Lab">
+                            </div>
+                            
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-slate-700 mb-1">Kategori</label>
+                                    <select name="category" class="w-full rounded-lg border-slate-300 border p-2.5 bg-white text-sm">
+                                        <option>Akademik</option>
+                                        <option>Fasilitas</option>
+                                        <option>Administrasi</option>
+                                        <option>Kemahasiswaan</option>
+                                        <option>Lainnya</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-slate-700 mb-1">Tingkat Urgensi</label>
+                                    <select name="urgency" class="w-full rounded-lg border-slate-300 border p-2.5 bg-white text-sm">
+                                        <option>Normal</option>
+                                        <option>Sedang</option>
+                                        <option>Tinggi</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">Deskripsi Lengkap</label>
+                                <textarea name="desc" required rows="5" class="w-full rounded-lg border-slate-300 border p-2.5 focus:border-primary focus:ring-primary outline-none text-sm" placeholder="Jelaskan detail aspirasi Anda..."></textarea>
+                            </div>
+
+                            <div class="flex items-center gap-2">
+                                <input type="checkbox" id="anon" name="anon" class="w-4 h-4 text-primary border-slate-300 rounded focus:ring-primary">
+                                <label for="anon" class="text-sm text-slate-700">Kirim sebagai Anonim (Nama disembunyikan)</label>
+                            </div>
+
+                            <div class="flex justify-end gap-3 pt-4 border-t border-slate-100">
+                                <button type="button" onclick="navigateTo('dashboard-mhs')" class="px-5 py-2.5 text-slate-600 font-medium hover:bg-slate-100 rounded-lg text-sm">Batal</button>
+                                <button type="submit" class="px-5 py-2.5 bg-primary text-white font-medium rounded-lg hover:bg-blue-700 shadow-md text-sm">Kirim Aspirasi</button>
+                            </div>
+                        </form>
+                    </div>
+                `;
+            } else if (page === 'dashboard-admin' || page === 'all-aspirations') {
+                let data = DB.aspirations;
+                const title = page === 'dashboard-admin' ? 'Dashboard Admin (Aktivitas Terkini)' : 'Semua Data Aspirasi';
+                
+                // Simple filter simulation
+                if(page === 'dashboard-admin') {
+                    // Sort by latest
+                    data = [...data].sort((a,b) => new Date(b.created_at) - new Date(a.created_at));
+                }
+
+                content.innerHTML = `
+                    <div class="max-w-7xl mx-auto">
+                        <h2 class="text-2xl font-bold text-slate-800 mb-6 flex justify-between items-center">
+                            ${title}
+                            ${page === 'dashboard-admin' ? '<button onclick="navigateTo(\'all-aspirations\')" class="text-sm font-normal text-primary hover:underline">Lihat Semua</button>' : ''}
+                        </h2>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+                             <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100 border-l-4 border-l-blue-500">
+                                <div class="text-slate-500 text-xs font-semibold uppercase">Total Tiket</div>
+                                <div class="text-2xl font-bold text-slate-800 mt-1">${DB.aspirations.length}</div>
+                            </div>
+                            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100 border-l-4 border-l-yellow-500">
+                                <div class="text-slate-500 text-xs font-semibold uppercase">Perlu Ditinjau</div>
+                                <div class="text-2xl font-bold text-slate-800 mt-1">${DB.aspirations.filter(a => a.status === 'Baru').length}</div>
+                            </div>
+                             <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100 border-l-4 border-l-indigo-500">
+                                <div class="text-slate-500 text-xs font-semibold uppercase">Diproses</div>
+                                <div class="text-2xl font-bold text-slate-800 mt-1">${DB.aspirations.filter(a => a.status === 'Diproses').length}</div>
+                            </div>
+                             <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100 border-l-4 border-l-green-500">
+                                <div class="text-slate-500 text-xs font-semibold uppercase">Selesai</div>
+                                <div class="text-2xl font-bold text-slate-800 mt-1">${DB.aspirations.filter(a => a.status === 'Selesai').length}</div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                             <div class="px-6 py-4 border-b border-slate-100">
+                                <div class="flex gap-2">
+                                    <select id="filter-status" onchange="filterAdminTable()" class="text-sm border-slate-300 rounded-md border p-1.5">
+                                        <option value="All">Semua Status</option>
+                                        <option value="Baru">Baru</option>
+                                        <option value="Diproses">Diproses</option>
+                                        <option value="Selesai">Selesai</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left text-sm text-slate-600" id="admin-table">
+                                    <thead class="bg-slate-50 text-slate-700 font-semibold uppercase text-xs">
+                                        <tr>
+                                            <th class="px-6 py-3">Tiket</th>
+                                            <th class="px-6 py-3">Pelapor</th>
+                                            <th class="px-6 py-3">Kategori</th>
+                                            <th class="px-6 py-3">Status</th>
+                                            <th class="px-6 py-3">Urgensi</th>
+                                            <th class="px-6 py-3 text-right">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-100" id="admin-tbody">
+                                        ${renderAdminRows(data)}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        function renderAdminRows(data) {
+            if (data.length === 0) return '<tr><td colspan="6" class="px-6 py-8 text-center text-slate-400">Data tidak ditemukan.</td></tr>';
+            return data.map(a => `
+                <tr class="hover:bg-slate-50 transition-colors">
+                    <td class="px-6 py-4 font-mono text-xs font-bold text-slate-500">${a.ticket_number}</td>
+                    <td class="px-6 py-4">
+                        <div class="font-medium text-slate-800">${a.is_anonymous ? 'Anonim' : a.user_name}</div>
+                        <div class="text-xs text-slate-400">${a.created_at}</div>
+                    </td>
+                    <td class="px-6 py-4"><span class="bg-slate-100 px-2 py-1 rounded text-xs">${a.category}</span></td>
+                    <td class="px-6 py-4">${getStatusBadge(a.status)}</td>
+                    <td class="px-6 py-4">${getUrgencyBadge(a.urgency)}</td>
+                    <td class="px-6 py-4 text-right">
+                        <button onclick="openModal('${a.id}')" class="bg-white border border-slate-300 text-slate-700 px-3 py-1.5 rounded text-xs font-medium hover:bg-slate-50 hover:border-slate-400 transition-colors">
+                            Detail & Tanggapi
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function filterAdminTable() {
+            const status = document.getElementById('filter-status').value;
+            let data = DB.aspirations;
+            if (status !== 'All') {
+                data = data.filter(a => a.status === status);
+            }
+            document.getElementById('admin-tbody').innerHTML = renderAdminRows(data);
+        }
+
+        // --- ASPIRATION LOGIC ---
+
+        function handleSubmitAspiration(e) {
+            e.preventDefault();
+            const form = e.target;
+            const user = DB.currentUser;
+            
+            const newTicket = {
+                id: 'asp-' + Date.now(),
+                ticket_number: 'ASP-' + Math.floor(100000 + Math.random() * 900000),
+                user_id: user.id,
+                user_name: user.name,
+                user_email: user.email,
+                title: form.title.value,
+                description: form.desc.value,
+                category: form.category.value,
+                urgency: form.urgency.value,
+                status: 'Baru',
+                is_anonymous: form.anon.checked,
+                created_at: new Date().toISOString().split('T')[0],
+                updated_at: new Date().toISOString().split('T')[0],
+                feedbacks: []
+            };
+
+            DB.aspirations.unshift(newTicket);
+            showToast(`Aspirasi berhasil dikirim! Tiket: ${newTicket.ticket_number}`, 'success');
+            // Simulasi Email Notifikasi ke Admin
+            setTimeout(() => showToast(`System: Email notifikasi dikirim ke Admin.`, 'info'), 1000);
+            
+            navigateTo('dashboard-mhs');
+        }
+
+        function openModal(id) {
+            const item = DB.aspirations.find(a => a.id === id);
+            if (!item) return;
+
+            const isAdmin = DB.currentUser.role === 'admin';
+            
+            // Fill Modal Data
+            document.getElementById('modal-title').textContent = item.title;
+            document.getElementById('modal-ticket').textContent = 'Tiket # ' + item.ticket_number;
+            document.getElementById('modal-subject').textContent = item.title;
+            document.getElementById('modal-desc').textContent = item.description;
+            document.getElementById('modal-category').textContent = item.category;
+            document.getElementById('modal-date').textContent = item.created_at;
+            
+            // Author & Anon Badge
+            const authorEl = document.getElementById('modal-author');
+            const anonBadge = document.getElementById('modal-anon-badge');
+            if (item.is_anonymous && isAdmin) {
+                authorEl.textContent = 'Anonim (Terproteksi)';
+                anonBadge.classList.remove('hidden');
+            } else {
+                authorEl.textContent = item.user_name;
+                anonBadge.classList.add('hidden');
+            }
+
+            document.getElementById('modal-status').innerHTML = getStatusBadge(item.status);
+            document.getElementById('modal-urgency').innerHTML = getUrgencyBadge(item.urgency);
+
+            // Render Feedback Thread
+            const threadContainer = document.getElementById('modal-thread');
+            if (item.feedbacks.length === 0) {
+                threadContainer.innerHTML = '<div class="text-slate-400 text-sm italic text-center py-4 bg-slate-50 rounded-lg">Belum ada tanggapan.</div>';
+            } else {
+                threadContainer.innerHTML = item.feedbacks.map(fb => `
+                    <div class="flex gap-3">
+                        <div class="w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${fb.sender_role === 'admin' ? 'bg-blue-100 text-blue-600' : 'bg-slate-200 text-slate-600'}">
+                            <i class="fa-solid ${fb.sender_role === 'admin' ? 'fa-user-tie' : 'fa-user'}"></i>
+                        </div>
+                        <div class="flex-1">
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="font-bold text-sm text-slate-700">${fb.sender}</span>
+                                <span class="text-xs text-slate-400">${fb.created_at}</span>
+                            </div>
+                            <div class="bg-slate-100 p-3 rounded-lg text-sm text-slate-700 border border-slate-200">${fb.message}</div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            // Render Actions (Right Panel)
+            const actionPanel = document.getElementById('modal-actions');
+            if (isAdmin) {
+                actionPanel.innerHTML = `
+                    <div class="space-y-6">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-2">Update Status</label>
+                            <select id="update-status-select" class="w-full border-slate-300 border rounded-lg p-2 text-sm bg-white">
+                                <option value="Baru" ${item.status === 'Baru' ? 'selected' : ''}>Baru</option>
+                                <option value="Diproses" ${item.status === 'Diproses' ? 'selected' : ''}>Diproses</option>
+                                <option value="Ditanggapi" ${item.status === 'Ditanggapi' ? 'selected' : ''}>Ditanggapi</option>
+                                <option value="Selesai" ${item.status === 'Selesai' ? 'selected' : ''}>Selesai</option>
+                            </select>
+                            <button onclick="updateStatus('${item.id}')" class="w-full mt-2 bg-slate-800 text-white py-2 rounded-lg text-sm hover:bg-slate-900 transition-colors">Simpan Perubahan</button>
+                        </div>
+
+                        <div class="border-t border-slate-100 pt-6">
+                            <label class="block text-sm font-medium text-slate-700 mb-2">Kirim Feedback & Email</label>
+                            <textarea id="feedback-input" rows="4" class="w-full border-slate-300 border rounded-lg p-2 text-sm focus:ring-1 focus:ring-primary outline-none" placeholder="Tulis respon admin..."></textarea>
+                            <button onclick="sendFeedback('${item.id}')" class="w-full mt-2 bg-primary text-white py-2 rounded-lg text-sm hover:bg-blue-700 transition-colors flex justify-center items-center gap-2">
+                                <i class="fa-solid fa-paper-plane"></i> Kirim via Email
+                            </button>
+                            <p class="text-xs text-slate-400 mt-2 text-center">
+                                <i class="fa-solid fa-envelope"></i> Email otomatis ke: <span class="font-mono">${item.user_email}</span>
+                            </p>
+                        </div>
+
+                        <div class="bg-slate-50 p-4 rounded-lg border border-slate-100">
+                            <h5 class="text-xs font-bold text-slate-500 uppercase mb-2">Audit Log</h5>
+                            <ul class="text-xs text-slate-600 space-y-1">
+                                <li class="flex justify-between"><span>Created:</span> <span>${item.created_at}</span></li>
+                                <li class="flex justify-between"><span>Last Update:</span> <span>${item.updated_at}</span></li>
+                                <li class="flex justify-between"><span>ID:</span> <span>${item.id}</span></li>
+                            </ul>
+                        </div>
+                    </div>
+                `;
+            } else {
+                // Student View Actions (Only Info)
+                actionPanel.innerHTML = `
+                     <div class="space-y-4">
+                        <div class="bg-blue-50 p-4 rounded-lg border border-blue-100">
+                            <h5 class="text-blue-800 font-bold text-sm mb-1">Tips Pantauan</h5>
+                            <p class="text-blue-600 text-xs">Cek email Anda secara berkala untuk notifikasi update status atau balasan dari Admin.</p>
+                        </div>
+                        <div class="bg-slate-50 p-4 rounded-lg border border-slate-100">
+                             <h5 class="text-slate-700 font-bold text-sm mb-2">Detail Tiket</h5>
+                             <ul class="text-xs text-slate-600 space-y-2">
+                                <li class="flex justify-between border-b border-slate-200 pb-1"><span>Kategori</span> <span class="font-semibold">${item.category}</span></li>
+                                <li class="flex justify-between border-b border-slate-200 pb-1"><span>Urgensi</span> <span class="font-semibold">${item.urgency}</span></li>
+                                <li class="flex justify-between pt-1"><span>Email Terdaftar</span> <span class="font-mono text-xs">${item.user_email}</span></li>
+                             </ul>
+                        </div>
+                     </div>
+                `;
+            }
+
+            document.getElementById('modal-detail').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('modal-detail').classList.add('hidden');
+        }
+
+        function updateStatus(id) {
+            const newStatus = document.getElementById('update-status-select').value;
+            const item = DB.aspirations.find(a => a.id === id);
+            if (item) {
+                item.status = newStatus;
+                item.updated_at = new Date().toISOString().split('T')[0];
+                showToast(`Status diperbarui menjadi: ${newStatus}`, 'success');
+                openModal(id); // Refresh modal UI
+                // Refresh dashboard if visible
+                if (DB.currentUser.role === 'admin') {
+                    // Keep current view, just update table logic in real app
+                }
+            }
+        }
+
+        function sendFeedback(id) {
+            const msg = document.getElementById('feedback-input').value;
+            if (!msg.trim()) {
+                showToast('Pesan feedback tidak boleh kosong', 'error');
+                return;
+            }
+
+            const item = DB.aspirations.find(a => a.id === id);
+            const adminName = DB.currentUser.name;
+
+            item.feedbacks.push({
+                id: 'fb-' + Date.now(),
+                sender: adminName,
+                sender_role: 'admin',
+                message: msg,
+                created_at: new Date().toISOString().split('T')[0]
+            });
+
+            item.status = 'Ditanggapi'; // Auto update status
+            item.updated_at = new Date().toISOString().split('T')[0];
+
+            showToast('Feedback berhasil dikirim!', 'success');
+            
+            // SIMULASI EMAIL SMTP
+            setTimeout(() => {
+                showToast(`✉️ Email terkirim ke: ${item.user_email}`, 'info');
+            }, 800);
+
+            openModal(id); // Refresh modal
+        }
+
+        // --- UTILS ---
+        function getStatusBadge(status) {
+            const styles = {
+                'Baru': 'bg-blue-100 text-blue-700',
+                'Diproses': 'bg-yellow-100 text-yellow-700',
+                'Ditanggapi': 'bg-indigo-100 text-indigo-700',
+                'Selesai': 'bg-green-100 text-green-700'
+            };
+            return `<span class="${styles[status] || 'bg-slate-100 text-slate-600'} px-2.5 py-0.5 rounded-full text-xs font-bold border border-current opacity-90">${status}</span>`;
+        }
+
+        function getUrgencyBadge(urgency) {
+            if (urgency === 'Tinggi') return '<span class="text-red-600 font-bold text-xs"><i class="fa-solid fa-fire"></i> Tinggi</span>';
+            if (urgency === 'Sedang') return '<span class="text-amber-600 font-bold text-xs"><i class="fa-solid fa-circle-exclamation"></i> Sedang</span>';
+            return '<span class="text-slate-500 text-xs">Normal</span>';
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            
+            let icon = 'fa-info-circle';
+            let color = 'text-blue-500';
+            if (type === 'success') { icon = 'fa-check-circle'; color = 'text-green-500'; }
+            if (type === 'error') { icon = 'fa-circle-xmark'; color = 'text-red-500'; }
+
+            toast.innerHTML = `
+                <i class="fa-solid ${icon} ${color} text-lg mr-3"></i>
+                <div class="text-sm font-medium text-slate-800">${message}</div>
+            `;
+            
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(100%)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // Close modal on click outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('modal-detail');
+            if (event.target == modal) {
+                closeModal();
+            }
+        }
+    </script>
+</body>
+</html>
